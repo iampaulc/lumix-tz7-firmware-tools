@@ -1,0 +1,54 @@
+# Panasonic Lumix DMC-TZ7 / DMC-ZS3 — Reverse Engineering & Modding Blueprint
+
+## 1. Hardware & Encryption Summary
+
+- **Camera**: Panasonic Lumix DMC-TZ7 / DMC-ZS3
+- **SoC / CPU**: Venus Engine HD (MN103S / AM33) (`mn10300:LE:32:default`)
+- **RTOS**: µITRON
+- **Firmware**: `TZ7__130.bin` (v1.30, `10028544` bytes / `0x990600`)
+- **UPD Mode 2 Integrity**:
+  - MD5 (`@0x040..0x04F`): `2a90a030cee0d0ba59ca8fbb6f17fcf2` (100% verified)
+  - Bit-for-bit roundtrip SHA-256: `afbd41642d49238649b94ea111441a9feaea852cbfd25fd7b058ed9531084f31`
+- **SDRAM Load Address (VMA)**: `0x77900000`
+- **Ghidra 12.2 C Decompilation**: **9 503 functions** (**99.75% clean**, 406 931 lines, 9.86 MB) in `decompiled/tz7_program_all.c`
+
+---
+
+## 2. Partition Table (13 Partitions)
+
+| # | Name | File Offset | Size | Flash Address |
+| :--- | :--- | :--- | :--- | :--- |
+| `00` | `boot` | `0x600` | `0x4000` (16 KB) | `0x00000000` |
+| `01` | `program` | `0x4600` | `0x480000` (4608 KB) | `0x00010000` |
+| `02` | `storage` | `0x484600` | `0x0` (0 KB) | `0x00600000` |
+| `03` | `eep_ow_a` | `0x484600` | `0x2000` (8 KB) | `0x00600000` |
+| `04` | `eep_ow_b` | `0x486600` | `0x2000` (8 KB) | `0x00604000` |
+| `05` | `eep_adj` | `0x488600` | `0x3000` (12 KB) | `0x00608000` |
+| `06` | `eep_fix` | `0x48b600` | `0x5000` (20 KB) | `0x0060b000` |
+| `07` | `history` | `0x490600` | `0x10000` (64 KB) | `0x00610000` |
+| `08` | `osdover` | `0x4a0600` | `0x240000` (2304 KB) | `0x00620000` |
+| `09` | `osddata` | `0x6e0600` | `0x280000` (2560 KB) | `0x00860000` |
+| `10` | `ninsho_demo` | `0x960600` | `0x10000` (64 KB) | `0x0110c000` |
+| `11` | `ninsho_fc1` | `0x970600` | `0x4000` (16 KB) | `0x0111c000` |
+| `12` | `ninsho_fc2` | `0x974600` | `0x1c000` (112 KB) | `0x01120000` |
+
+---
+
+## 3. Automated Firmware X-Ray (`lumix_fw_tool.mjs scan`)
+
+```text
+=== LUMIX FIRMWARE X-RAY: TZ7 v1.30 ===
+Partitions: 13
+Program VMA (detected): 0x77900000
+Free Code Cave (0xFF) : 0x46b25c..0x47ffff (83.4 KB)
+  DMC-          -> 0xff10:"DMC-TZ7"
+  .upd          -> 0x2d9aa3:"A:\\TZ7e.upd", 0x2d9aae:"A:\\TZ7.upd"
+  .AHX          -> 0x2e7c70:"w\\TZ7.AHX", 0x2e7c7a:"\\TZ7E.AHX"
+  FIRMWARE.BIN  -> 0x329739:"B:\\FIRMWARE.BIN", 0x329749:"A:\\FIRMWARE.BIN"
+  ROMDATA.BIN   -> 0x32971b:"B:\\ROMDATA.BIN", 0x32972a:"A:\\ROMDATA.BIN"
+  SETUP.ADJ     -> 0x3296ff:"wB:\\SETUP.ADJ", 0x32970d:"A:\\SETUP.ADJ"
+  .RW2          -> 0x3298ce:".RW2", 0x32b620:".RW2"
+  .RAW          -> 0x3298d4:".RAW", 0x32b61a:".RAW"
+  AVCHD         -> 0x2d1a08:"wAVCHD Mux    Plug-in", 0x2d2c64:"wAVCHD Demux  Plug-in", 0x324b9b:"AVCHDI_Initialize ERR=%x"
+OSD Magic / Battery   : 0x12345678 / lockout @ 0xb6518
+```
